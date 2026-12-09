@@ -1,0 +1,251 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mobilpris Beregner</title><meta name="apple-mobile-web-app-title" content="Mobilpris"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: person-liste til venstre, sammendrag til høyre, stables på mobil */
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --fg:#14232b; --muted:#5b6b73; --line:#dbe3e7;
+  --accent:#0b6e8a; --accent-fg:#ffffff; --accent-soft:#e1f1f6; --good:#1c7a4a; --warn:#9a5b00;
+  --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1a1f; --surface:#17262d; --fg:#e8f0f3; --muted:#93a5ad; --line:#2a3d46;
+  --accent:#5cc3df; --accent-fg:#06222b; --accent-soft:#18363f; --good:#5fd195; --warn:#e8b45a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a1f; --surface:#17262d; --fg:#e8f0f3; --muted:#93a5ad; --line:#2a3d46;
+  --accent:#5cc3df; --accent-fg:#06222b; --accent-soft:#18363f; --good:#5fd195; --warn:#e8b45a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);
+  padding-block:32px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto}
+h1{font:700 clamp(26px,4vw,34px)/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 24px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h2{font:600 13px/1 var(--body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 14px}
+.person{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.person:first-of-type{border-top:0;padding-top:0}
+.prow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 150px}
+.f label{font-size:12px;color:var(--muted);font-weight:500}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:42px}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meta{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.who{font:600 15px var(--display)}
+.price{font:700 20px var(--display);font-variant-numeric:tabular-nums}
+.how{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-right:6px}
+.rm{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:42px;font:inherit}
+.rm:hover{color:var(--fg);border-color:var(--muted)}
+.add{margin-top:6px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:10px 16px;font:600 14px var(--body);cursor:pointer}
+.add:disabled{opacity:.5;cursor:not-allowed}
+.sum{position:sticky;top:max(16px,env(safe-area-inset-top,0px))}
+@media (max-width:820px){.sum{position:static}}
+.big{font:700 44px/1 var(--display);font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.big small{font:500 15px var(--body);color:var(--muted)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.line span:first-child{color:var(--muted)}
+.sikre{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:8px;background:var(--bg);margin-top:14px;font-size:13px}
+.sikre input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent)}
+.note{font-size:12.5px;color:var(--muted);margin-top:14px}
+.ex{font-size:12.5px;color:var(--warn);margin:0 0 14px}
+.foot{margin-top:22px;font-size:12.5px;color:var(--muted);max-width:80ch}
+.rates{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rates th,.rates td{padding:6px 8px;text-align:right;border-top:1px solid var(--line)}
+.rates th:first-child,.rates td:first-child{text-align:left}
+.rates th{color:var(--muted);font-weight:500;border-top:0}
+.scroll{overflow-x:auto;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chip{font:500 14px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:9px 16px;cursor:pointer;min-height:42px}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.cmp{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;min-width:560px}
+.cmp th,.cmp td{padding:9px 8px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+.cmp th{color:var(--muted);font-weight:500;border-top:0;font-size:12.5px}
+.cmp td.n,.cmp th.n{text-align:right;white-space:nowrap}
+.cmp .sub{display:block;color:var(--muted);font-size:12px}
+.cmp tfoot td{font-weight:600;border-top:2px solid var(--line)}
+.cheap{color:var(--good)} .dear{color:var(--warn)}
+.verdict{font:600 17px/1.35 var(--display);margin:16px 0 4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h3{font:600 13px/1 var(--body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 10px}
+.two ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.src{font-size:12.5px;color:var(--muted);margin-top:16px}
+.src a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+  <h1>Mobilpris Beregner</h1>
+  <p class="lead">Legg til én person per mobilabonnement. Beregneren trekker fra aldersrabatt og familierabatt, legger til Sikre, og viser pris per måned.</p>
+  <div class="grid">
+    <section class="panel" aria-label="Personer">
+      <h2>Personer</h2>
+      <p class="ex" id="exnote">Eksempel er fylt inn: 2 voksne over 30 og et barn på 12 år, alle med Ubegrenset data. Endre fritt.</p>
+      <div id="people"></div>
+      <button class="add" id="add" type="button">Legg til person</button>
+    </section>
+    <aside class="panel sum" aria-label="Sammendrag" aria-live="polite">
+      <h2>Pris per måned</h2>
+      <div class="big"><span id="total">0</span> <small>kr/mnd</small></div>
+      <div id="lines"></div>
+      <p class="note" id="note"></p>
+    </aside>
+  </div>
+  <div class="panel" style="margin-top:20px">
+    <h2>Prisliste</h2>
+    <div class="scroll"><table class="rates" id="rates"></table></div>
+  </div>
+  <div class="panel" style="margin-top:20px" id="cmpPanel">
+    <h2>Sammenlign med konkurrent</h2>
+    <div class="chips" id="chips" role="group" aria-label="Velg konkurrent"></div>
+    <p class="how" id="cmpHint">Velg en konkurrent for å se hva tilsvarende abonnement koster for personene du har lagt inn.</p>
+    <div id="cmpOut" aria-live="polite"></div>
+  </div>
+  <p class="foot">Uoffisiell beregner basert på priser og vilkår oppgitt av selger. Familierabatt gjelder bare Ubegrenset data og Sikre mobil, regnes for hver abonnementstype for seg, og kan ikke kombineres med aldersrabatt. Sikre koster 100 kr på første abonnement med Sikre (Sikre mobil eller Sikre 5 GB) og 0 kr på resten; Sikre 5 GB har ingen alders- eller familierabatt (største rabatt brukes). Første abonnement av hver type får ikke familierabatt, så før opp en voksen først. 5 GB har dobbel data i 24 måneder. Konkurrentpriser er hentet fra sammenligningssider og kan være utdaterte. Sjekk alltid gjeldende vilkår før du gir et tilbud.</p>
+</div>
+
+<script>
+var PLANS={
+  '5 GB':{base:249,u30:50,u13:200,fam:0},
+  'Ubegrenset data':{base:399,u30:100,u13:200,fam:100},
+  'Sikre 5 GB':{base:299,u30:0,u13:0,fam:0},
+  'Sikre mobil':{base:499,u30:100,u13:200,fam:100}
+};
+var AGES=['30 og eldre','Under 30','Under 13'];
+var SIKRE_PRICE=100;
+var people=[{p:'Ubegrenset data',a:'30 og eldre'},{p:'Ubegrenset data',a:'30 og eldre'},{p:'Ubegrenset data',a:'Under 13'}];
+var $=function(id){return document.getElementById(id)};
+var kr=function(n){return n.toLocaleString('nb-NO')+' kr'};
+
+function calc(){
+  var seen={}, sikreSeen=false, rows=[], sum=0;
+  people.forEach(function(x){
+    var pl=PLANS[x.p], age=x.a==='Under 13'?pl.u13:x.a==='Under 30'?pl.u30:0;
+    var first=!seen[x.p]; seen[x.p]=true;
+    var fam=first?0:pl.fam;
+    var disc=Math.max(age,fam), why='';
+    if(disc>0) why=(fam>age?'Familierabatt ':(x.a==='Under 13'?'U13-rabatt ':'U30-rabatt '))+'−'+disc;
+    else if(!first&&pl.fam===0) why='Ingen familierabatt';
+    var sikre=0;
+    if(x.p==='Sikre mobil'||x.p==='Sikre 5 GB'){ if(!sikreSeen){sikre=SIKRE_PRICE;sikreSeen=true;} }
+    rows.push({base:pl.base,disc:disc,why:why,sikre:sikre,total:pl.base-disc+sikre});
+    sum+=pl.base-disc+sikre;
+  });
+  return {rows:rows,sum:sum,hasSikreMobil:sikreSeen};
+}
+
+function render(){
+  var c=calc(), box=$('people'), html='';
+  people.forEach(function(x,i){
+    var r=c.rows[i];
+    html+='<div class="person"><div class="prow">'+
+      '<div class="f"><label for="p'+i+'">Person '+(i+1)+': abonnement</label><select id="p'+i+'" data-i="'+i+'" data-k="p">'+
+      Object.keys(PLANS).map(function(k){return '<option'+(k===x.p?' selected':'')+'>'+k+'</option>'}).join('')+'</select></div>'+
+      '<div class="f"><label for="a'+i+'">Alder</label><select id="a'+i+'" data-i="'+i+'" data-k="a">'+
+      AGES.map(function(k){return '<option'+(k===x.a?' selected':'')+'>'+k+'</option>'}).join('')+'</select></div>'+
+      '<button class="rm" type="button" data-rm="'+i+'" aria-label="Fjern person '+(i+1)+'"'+(people.length<2?' disabled':'')+'>Fjern</button></div>'+
+      '<div class="meta"><span class="how">'+kr(r.base)+(r.why?' · '+r.why:'')+(r.sikre?' · Sikre +'+r.sikre:'')+'</span><span class="price">'+kr(r.total)+'</span></div></div>';
+  });
+  box.innerHTML=html;
+  $('add').disabled=people.length>=10;
+  var tot=c.sum;
+  $('total').textContent=tot.toLocaleString('nb-NO');
+  var base=0,disc=0,sik=0;
+  c.rows.forEach(function(r){base+=r.base;disc+=r.disc;sik+=r.sikre});
+  var L='<div class="line"><span>Abonnement ('+people.length+')</span><span>'+kr(base)+'</span></div>';
+  L+='<div class="line"><span>Rabatter</span><span>'+(disc?'−'+kr(disc):'–')+'</span></div>';
+  if(c.hasSikreMobil) L+='<div class="line"><span>Sikre (første Sikre-abonnement)</span><span>'+kr(sik)+'</span></div>';
+  $('lines').innerHTML=L;
+  var n=people.filter(function(x){return x.p==='5 GB'}).length;
+  $('note').textContent=n?'5 GB gir dobbel data i 24 måneder.':'';
+  if(typeof compare==='function') compare();
+}
+
+document.addEventListener('change',function(e){
+  var t=e.target, i=t.getAttribute&&t.getAttribute('data-i');
+  if(i!==null&&i!==undefined&&t.tagName==='SELECT'){people[+i][t.getAttribute('data-k')]=t.value;$('exnote').hidden=true;render()}
+});
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.id==='add'){people.push({p:'Ubegrenset data',a:'30 og eldre'});$('exnote').hidden=true;render()}
+  var rm=t.getAttribute&&t.getAttribute('data-rm');
+  if(rm!==null&&rm!==undefined&&people.length>1){people.splice(+rm,1);$('exnote').hidden=true;render()}
+});
+
+var TIER={'5 GB':'small','Sikre 5 GB':'small','Ubegrenset data':'unl','Sikre mobil':'prem'};
+var COMP={
+ 'Ice':{date:'1. desember 2026',url:'https://www.ice.no/mobilabonnement/',
+  small:{n:'Ice 5 GB',p:199,m:'5 GB'},
+  unl:{n:'iceMax',p:399,m:'Ubegrenset, 3 Mbit/s etter 100 GB. 349 kr for under 29 år'},
+  prem:{n:'iceMax + Netflix',p:449,m:'Ubegrenset med Netflix'},
+  age:{u30:{unl:{n:'iceUng Max',p:349,m:'Ungdomspris, under 29 år'}}},
+  ageNote:'Ice: iceUng Max (349 kr) er regnet med for under 30, men Ice oppgir grensen under 29 år.',
+  pros:['Aldersrabatt (U30, U13) og 100 kr familierabatt per ekstra Ubegrenset data og Sikre mobil. Ice har ingen familierabatt i kroner.','Telenors eget nett. Ice bruker eget nett og roamer på Telenor der Ice mangler dekning.','5 GB har dobbel data i 24 måneder (10 GB for 249 kr).','Sikre 5 GB og Sikre mobil har ingen direkte motpart hos Ice.'],},
+ 'Telia':{date:'8. desember 2026',url:'https://www.telia.no/mobilabonnement/',
+  small:{n:'Telia 3 GB',p:299,m:'3 GB. Telia 15 GB koster 399 kr'},
+  unl:{n:'Telia X Start',p:549,m:'Ubegrenset, 10 Mbit/s, 3 Mbit/s etter 100 GB.'},
+  prem:{n:'Telia X Max',p:699,m:'Ubegrenset, 1000 Mbit/s'},
+  fam:100,
+  age:{u13:{small:{n:'Telia Junior 10 GB',p:229,m:'Under 16 år'}}},
+  ageNote:'Telia: Junior-abonnement for under 16 år er regnet med. Ung 10 GB (349 kr) er dyrere enn standardpakken og ikke brukt.',
+  pros:['Lavere pris på Ubegrenset data: Telenor 399 kr mot Telia X fra 549 kr.','Aldersrabatt (U30 og U13) på Telenors abonnement og 100 kr familierabatt på Ubegrenset data og Sikre mobil.','Telenors eget nett.'],},
+ 'Talkmore':{date:'6. november 2026',url:'https://talkmore.no/',
+  small:{n:'Talkmore 5 GB',p:299,m:'5 GB med dataoverføring til neste måned'},
+  unl:{n:'Talkmore Ubegrenset Normal',p:549,m:'Ubegrenset, 15 Mbit/s'},
+  prem:{n:'Talkmore Ubegrenset Maksimal',p:649,m:'Ubegrenset, opptil 1000 Mbit/s'},
+  ageNote:'Talkmore: 20 % rabatt for nye kunder under 30 er en kampanje og er ikke regnet med.',
+  pros:['Lavere pris på 5 GB (249 kr mot 299 kr) og på Ubegrenset data (399 kr mot 549 kr), før rabatter.','Aldersrabatt i kroner og 100 kr familierabatt. Talkmore oppgir ingen familierabatt i kroner.','Samme Telenor-nett, men med Telenors egne rabatter og tilleggstjenester.','5 GB har dobbel data i 24 måneder.'],},
+ 'Fjordkraft':{date:'27. oktober 2026',url:'https://www.fjordkraft.no/',
+  small:{n:'Fjordkraft 8 GB',p:229,m:'8 GB med dataoverføring. 2 GB koster 179 kr'},
+  unl:{n:'Fri data basis',p:299,m:'100 GB i 10 Mbit/s, deretter 3 Mbit/s'},
+  prem:{n:'Fri data maks',p:449,m:'100 GB i 250 Mbit/s, deretter 3 Mbit/s'},
+  ageNote:'Fjordkraft: ingen aldersrabatt funnet i kildene.',
+  pros:['Telenors eget nett. Fjordkraft bruker Telia-nettet.','Aldersrabatt (U30, U13) og 100 kr familierabatt per ekstra Ubegrenset data og Sikre mobil.','5 GB har dobbel data i 24 måneder.','Ubegrenset hos Telenor har ikke fartstak på 100 GB i det som er oppgitt her. Sjekk vilkårene.'],},
+ 'Happybytes':{date:'26. september 2026',url:'https://happybytes.no/',
+  small:{n:'Happybytes 7 GB',p:198,m:'7 GB i 10 Mbit/s'},
+  unl:{n:'Fri Data 10',p:328,m:'108 GB i 10 Mbit/s, deretter 3 Mbit/s'},
+  prem:{n:'Fri Data 1000',p:498,m:'108 GB i 1000 Mbit/s, deretter 3 Mbit/s'},
+  ageNote:'Happybytes: ingen aldersrabatt funnet i kildene.',
+  pros:['Aldersrabatt (U30, U13) og 100 kr familierabatt per ekstra Ubegrenset data og Sikre mobil.','Sikre 5 GB og Sikre mobil har ingen direkte motpart hos Happybytes.','5 GB har dobbel data i 24 måneder.','Samme Telenor-nett, men Telenor har egne rabatter og tilleggstjenester.'],}
+};
+var cur=null;
+(function(){var h='';Object.keys(COMP).forEach(function(k){h+='<button type="button" class="chip" data-c="'+k+'" aria-pressed="false">'+k+'</button>'});$('chips').innerHTML=h})();
+
+function compare(){
+  var out=$('cmpOut');
+  if(!cur){out.innerHTML='';$('cmpHint').hidden=false;return}
+  $('cmpHint').hidden=true;
+  var C=COMP[cur], c=calc(), seenX=0, tT=0, tC=0, rows='';
+  people.forEach(function(x,i){
+    var tr=TIER[x.p], e=C[tr], price=e.p, ageHit=false;
+    [x.a==='Under 13'?'u13':null, x.a!=='30 og eldre'?'u30':null].forEach(function(k){
+      var o=k&&C.age&&C.age[k]&&C.age[k][tr]; if(o&&o.p<price){e=o;price=o.p;ageHit=true}});
+    if(C.fam&&TIER[x.p]!=='small'&&!ageHit){ if(seenX>0) price-=C.fam; seenX++; }
+    var t=c.rows[i].total; tT+=t; tC+=price;
+    var d=t-price, cls=d>0?'dear':(d<0?'cheap':''), txt=d>0?'+'+kr(d):(d<0?'−'+kr(-d):'Likt');
+    rows+='<tr><td>Person '+(i+1)+'<span class="sub">'+x.a+(ageHit?' · aldersrabatt':'')+'</span></td><td>'+x.p+'<span class="sub">'+kr(t)+'</span></td><td>'+e.n+'<span class="sub">'+e.m+(C.fam&&TIER[x.p]!=='small'&&!ageHit&&seenX>1?'. Familierabatt −'+C.fam+' regnet med':'')+'</span></td><td class="n">'+kr(price)+'</td><td class="n '+cls+'">'+txt+'</td></tr>';
+  });
+  var D=tT-tC;
+  var v=D<0?'Telenor er '+kr(-D)+' per måned billigere enn '+cur+' for disse abonnementene.':(D>0?cur+' er '+kr(D)+' per måned billigere enn Telenor for disse abonnementene.':'Telenor og '+cur+' koster det samme per måned.');
+  var L=function(a){return '<ul>'+a.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>'};
+  out.innerHTML='<div class="scroll"><table class="cmp"><thead><tr><th>Person</th><th>Telenor</th><th>Tilsvarende hos '+cur+'</th><th class="n">Pris hos '+cur+'</th><th class="n">Forskjell*</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="2">Sum per måned</td><td></td><td class="n">'+kr(tC)+'</td><td class="n">'+(D>0?'+'+kr(D):D<0?'−'+kr(-D):'–')+'</td></tr></tfoot></table></div>'+
+   '<p class="verdict">'+v+'</p>'+
+   '<p class="how">*Positiv forskjell betyr at '+cur+' er billigere. Telenor-prisene har alders-, familierabatt og Sikre regnet inn. Konkurrentene er regnet til ordinær pris, uten kampanjer for nye kunder. '+C.ageNote+' Abonnementene er ikke likt i hastighet og vilkår.</p>'+
+   '<div style="margin-top:18px" class="two"><div><h3>Fordeler med Telenor</h3>'+L(C.pros)+'</div></div>'+
+   '<p class="src">Priser fra sammenligningssider, sist oppdatert '+C.date+'. Sjekk alltid <a href="'+C.url+'" target="_blank" rel="noopener">'+cur+'s egne sider</a> før du gir et tilbud.</p>';
+}
+document.addEventListener('click',function(e){
+  var k=e.target.getAttribute&&e.target.getAttribute('data-c');
+  if(k){cur=(cur===k)?null:k;Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-c')===cur?'true':'false')});compare()}
+});
+
+var T='<tr><th>Abonnement</th><th>Pris</th><th>U30</th><th>U13</th><th>Familie</th></tr>';
+Object.keys(PLANS).forEach(function(k){var p=PLANS[k];
+  T+='<tr><td>'+k+'</td><td>'+kr(p.base)+'</td><td>'+(p.u30?'−'+p.u30:'–')+'</td><td>'+(p.u13?'−'+p.u13:'–')+'</td><td>'+(p.fam?'−'+p.fam:'–')+'</td></tr>'});
+$('rates').innerHTML=T;
+render();
+</script>
+
+</body></html>
